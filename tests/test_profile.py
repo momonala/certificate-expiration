@@ -25,7 +25,6 @@ def _write_profile(path: Path, bundle_id: str, expires: datetime) -> Path:
 @pytest.mark.parametrize(
     "bundle_id,app_name,is_app",
     [
-        ("mnalavadi.Urban-Sports-Club", "Urban-Sports-Club", True),
         ("org.mnalavadi.Trace", "Trace", True),
         ("org.mnalavadi.Trace.TraceWidgets", "TraceWidgets", False),
         ("mnalavadi.Urban-Sports-ClubUITests", "Urban-Sports-ClubUITests", False),

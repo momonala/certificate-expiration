@@ -14,7 +14,7 @@ from src.profile import ProvisioningProfile
 PROFILE = ProvisioningProfile(
     path=Path("p.mobileprovision"),
     bundle_id="org.mnalavadi.Trace",
-    expires_at=datetime(2026, 11, 9, 8, 40, tzinfo=UTC),
+    expires_at=datetime(2026, 11, 9, 23, 30, tzinfo=UTC),
 )
 
 
@@ -61,7 +61,7 @@ def test_existing_event_is_updated(fake_events: _FakeEvents):
 @pytest.mark.parametrize("fake_events", [404, 410], indirect=True)
 def test_deleted_event_is_recreated(fake_events: _FakeEvents):
     assert gcal.create_or_update_calendar_event(PROFILE, "gone") == "new-event"
-    assert fake_events.inserted[0]["start"]["date"] == "2026-11-08"
+    assert fake_events.inserted[0]["start"]["date"] == "2026-11-09"
 
 
 @pytest.mark.parametrize("fake_events", [403], indirect=True)
