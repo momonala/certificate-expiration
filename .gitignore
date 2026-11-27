@@ -85,6 +85,7 @@ prototyping/
 cache/
 event_cache.json
 app_calendar_events.json
+app_calendar_events.lock
 recent_locations.html
 static/*.html
 

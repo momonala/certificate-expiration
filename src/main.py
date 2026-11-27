@@ -12,6 +12,7 @@ from rich.text import Text
 
 from src.config import TIMEZONE
 from src.gcal import create_or_update_calendar_event
+from src.gcal import event_ids_lock
 from src.gcal import load_event_ids
 from src.gcal import save_event_ids
 from src.profile import ProfileParseError
@@ -44,6 +45,17 @@ def clear_provisioning_profiles(directory: Path = PROVISIONING_PROFILES_DIR) -> 
         else:
             path.unlink()
         removed += 1
+    return removed
+
+
+def clear_app_profiles(bundle_id: str, directory: Path = PROVISIONING_PROFILES_DIR) -> int:
+    """Remove the profiles of one app and its extensions, leaving other apps' profiles alone."""
+    removed = 0
+    for path in directory.glob("*.mobileprovision"):
+        profile_bundle_id = parse_profile(path).bundle_id
+        if profile_bundle_id == bundle_id or profile_bundle_id.startswith(f"{bundle_id}."):
+            path.unlink()
+            removed += 1
     return removed
 
 
@@ -106,13 +118,14 @@ def check_certificates(profiles: list[ProvisioningProfile]) -> None:
 
     console.print(f"[dim]Processing {len(profiles)} certificate(s)...[/dim]\n")
 
-    event_mapping = load_event_ids()
-    for profile in profiles:
-        event_mapping[profile.app_name] = create_or_update_calendar_event(
-            profile, event_mapping.get(profile.app_name)
-        )
-        save_event_ids(event_mapping)
-        print_expiry(profile.app_name, profile.expires_at.astimezone(TIMEZONE))
+    with event_ids_lock():
+        event_mapping = load_event_ids()
+        for profile in profiles:
+            event_mapping[profile.app_name] = create_or_update_calendar_event(
+                profile, event_mapping.get(profile.app_name)
+            )
+            save_event_ids(event_mapping)
+            print_expiry(profile.app_name, profile.expires_at.astimezone(TIMEZONE))
 
     console.print()
     console.rule(f"[bold green]✨ Processed {len(profiles)} certificate(s)[/bold green]", style="green")
@@ -146,9 +159,17 @@ def default(
 
 
 @app.command("clear")
-def clear_cmd() -> None:
-    """Remove all Xcode provisioning profiles."""
-    removed = clear_provisioning_profiles()
+def clear_cmd(
+    bundle_id: str | None = typer.Option(
+        None, "--bundle-id", help="Only remove this app's profiles, including its extensions'."
+    ),
+) -> None:
+    """Remove Xcode provisioning profiles."""
+    try:
+        removed = clear_provisioning_profiles() if bundle_id is None else clear_app_profiles(bundle_id)
+    except ProfileParseError as exc:
+        console.print(f"[bold red]✗ ERROR:[/bold red] {exc}")
+        raise typer.Exit(1) from exc
     if removed == 0:
         console.print("[yellow]No provisioning profiles to clear.[/yellow]")
     else:

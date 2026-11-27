@@ -62,7 +62,7 @@ Non-secret settings live in `pyproject.toml`'s `[tool.config]` (view with `uv ru
 uv run cert-exp
 ```
 
-Scans Xcode's provisioning profiles directory, prints each app's expiry and creates or updates its calendar event. `uv run cert-exp --profile path/to/embedded.mobileprovision` checks one profile instead; the iOS deploy script passes the built app's own profile this way. `uv run cert-exp clear` removes all local Xcode provisioning profiles (useful to force Xcode to re-fetch fresh ones).
+Scans Xcode's provisioning profiles directory, prints each app's expiry and creates or updates its calendar event. `uv run cert-exp --profile path/to/embedded.mobileprovision` checks one profile instead; the iOS deploy script passes the built app's own profile this way. `uv run cert-exp clear` removes all local Xcode provisioning profiles (useful to force Xcode to re-fetch fresh ones); `--bundle-id ID` removes only that app's and its extensions' profiles, so deploys of different apps can run at the same time.
 
 Any failure exits non-zero: an unreadable profile, a missing `CALENDAR_ID`, or a Calendar API error. A tracked event that was deleted from the calendar is recreated.
 

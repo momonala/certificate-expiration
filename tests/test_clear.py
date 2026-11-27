@@ -1,10 +1,13 @@
 """Tests for clearing Xcode provisioning profiles."""
 
+import plistlib
+from datetime import datetime
 from pathlib import Path
 
 from typer.testing import CliRunner
 
 from src.main import app
+from src.main import clear_app_profiles
 from src.main import clear_provisioning_profiles
 
 
@@ -40,3 +43,22 @@ def test_clear_command_clears_without_running_the_check(monkeypatch, tmp_path: P
 
     assert result.exit_code == 0
     assert calls == ["clear"]
+
+
+def test_clear_app_profiles_removes_only_that_app_and_its_extensions(tmp_path: Path):
+    for name, bundle_id in [
+        ("trace", "org.mnalavadi.Trace"),
+        ("widget", "org.mnalavadi.Trace.TraceWidgets"),
+        ("lookalike", "org.mnalavadi.TraceLite"),
+        ("other", "mnalavadi.Urban-Sports-Club"),
+    ]:
+        info = {
+            "Entitlements": {"application-identifier": f"52K2BR328Z.{bundle_id}"},
+            "ExpirationDate": datetime(2026, 11, 9, 8, 40),
+        }
+        (tmp_path / f"{name}.mobileprovision").write_bytes(b"\x30\x80" + plistlib.dumps(info))
+
+    removed = clear_app_profiles("org.mnalavadi.Trace", tmp_path)
+
+    assert removed == 2
+    assert sorted(path.stem for path in tmp_path.iterdir()) == ["lookalike", "other"]

@@ -1,6 +1,9 @@
 """Google Calendar utilities for managing events."""
 
+import fcntl
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import timedelta
 
 from google.oauth2 import service_account
@@ -18,6 +21,14 @@ console = Console()
 
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
 _EVENT_GONE_STATUSES = {404, 410}
+
+
+@contextmanager
+def event_ids_lock() -> Iterator[None]:
+    """Hold an exclusive lock on the event ID file, so concurrent runs don't drop each other's IDs."""
+    with CALENDAR_PATH.with_suffix(".lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
 
 
 def load_event_ids() -> dict[str, str]:
