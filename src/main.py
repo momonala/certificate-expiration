@@ -142,13 +142,17 @@ def default(
         dir_okay=False,
         help="Check only this .mobileprovision instead of scanning Xcode's profiles directory.",
     ),
+    bundle_id: str | None = typer.Option(
+        None, "--bundle-id", help="Bundle ID of the app signed with --profile, which may be a wildcard profile."
+    ),
 ) -> None:
     """Run the certificate expiration check."""
     if ctx.invoked_subcommand is not None:
         return
     try:
         if profile:
-            profiles = [parse_profile(profile)]
+            parsed = parse_profile(profile)
+            profiles = [parsed.model_copy(update={"bundle_id": bundle_id}) if bundle_id else parsed]
         else:
             scanned = [parse_profile(path) for path in PROVISIONING_PROFILES_DIR.glob("*.mobileprovision")]
             profiles = latest_app_profiles(scanned)
