@@ -52,7 +52,10 @@ def clear_app_profiles(bundle_id: str, directory: Path = PROVISIONING_PROFILES_D
     """Remove the profiles of one app and its extensions, leaving other apps' profiles alone."""
     removed = 0
     for path in directory.glob("*.mobileprovision"):
-        profile_bundle_id = parse_profile(path).bundle_id
+        try:
+            profile_bundle_id = parse_profile(path).bundle_id
+        except FileNotFoundError:
+            continue  # Another app's deploy cleared it after the directory was listed.
         if profile_bundle_id == bundle_id or profile_bundle_id.startswith(f"{bundle_id}."):
             path.unlink()
             removed += 1
@@ -143,7 +146,9 @@ def default(
         help="Check only this .mobileprovision instead of scanning Xcode's profiles directory.",
     ),
     bundle_id: str | None = typer.Option(
-        None, "--bundle-id", help="Bundle ID of the app signed with --profile, which may be a wildcard profile."
+        None,
+        "--bundle-id",
+        help="Bundle ID of the app signed with --profile, which may be a wildcard profile.",
     ),
 ) -> None:
     """Run the certificate expiration check."""

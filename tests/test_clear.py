@@ -62,3 +62,19 @@ def test_clear_app_profiles_removes_only_that_app_and_its_extensions(tmp_path: P
 
     assert removed == 2
     assert sorted(path.stem for path in tmp_path.iterdir()) == ["lookalike", "other"]
+
+
+def test_clear_app_profiles_skips_a_profile_deleted_by_a_parallel_deploy(tmp_path: Path):
+    listed_but_gone = tmp_path / "other.mobileprovision"
+    listed_but_gone.symlink_to(tmp_path / "deleted")
+    info = {
+        "Entitlements": {"application-identifier": "52K2BR328Z.org.mnalavadi.Hub"},
+        "ExpirationDate": datetime(2026, 11, 9, 8, 40),
+    }
+    app_profile = tmp_path / "hub.mobileprovision"
+    app_profile.write_bytes(plistlib.dumps(info))
+
+    removed = clear_app_profiles("org.mnalavadi.Hub", tmp_path)
+
+    assert removed == 1
+    assert not app_profile.exists()
